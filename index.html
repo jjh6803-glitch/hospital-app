@@ -112,7 +112,6 @@
         .btn-env { border-left: 5px solid #34c759; color: #248a3d; }
         .btn-doc { border-left: 5px solid #5856d6; color: #5856d6; }
 
-        /* 🔒 [신규] 전체 잠금 시 메뉴 비활성화 스타일 */
         .menu-btn:disabled {
             background-color: #f1f3f5;
             color: #aeaeae;
@@ -269,6 +268,38 @@
             color: #b78103;
             line-height: 1.4;
         }
+
+        /* 💡 [신규] 브라우저 alert 주소창 우회를 위한 전용 커스텀 시스템 팝업 디자인 */
+        .custom-alert-box {
+            position: absolute;
+            top: 50%; left: 50%;
+            transform: translate(-50%, -50%);
+            background-color: white;
+            width: 280px;
+            border-radius: 16px;
+            box-shadow: 0 8px 24px rgba(0,0,0,0.2);
+            padding: 20px;
+            text-align: center;
+            z-index: 20;
+            display: none; /* 평소엔 숨김 */
+        }
+        .custom-alert-text {
+            font-size: 0.9rem;
+            color: #333;
+            line-height: 1.5;
+            margin-bottom: 20px;
+        }
+        .custom-alert-btn {
+            background-color: #007aff;
+            color: white;
+            border: none;
+            padding: 10px 30px;
+            border-radius: 8px;
+            font-size: 0.9rem;
+            font-weight: bold;
+            cursor: pointer;
+            width: 100%;
+        }
     </style>
 </head>
 <body>
@@ -280,7 +311,6 @@
     </div>
 
     <div class="content">
-        <!-- 알람 및 주요 일정 -->
         <div class="section-title">⏱️ 알람 및 주요 일정</div>
         <div class="timeline">
             <div class="timeline-item active" id="pill-row">
@@ -291,7 +321,6 @@
             <div class="timeline-item clickable" id="mealTimelineItem" onclick="openMealPopup()">🍲 17:30 - 저녁 식사 (눌러서 식단 확인)</div>
         </div>
 
-        <!-- 요청 대분류 그리드 메뉴 -->
         <div class="section-title">🔔 요청 메뉴</div>
         <div class="menu-grid">
             <button class="menu-btn btn-pain" onclick="openSubMenu('pain')">🤢<br>통증/불편</button>
@@ -300,13 +329,11 @@
             <button class="menu-btn btn-doc" onclick="openSubMenu('doc')">📄<br>서류 신청</button>
         </div>
 
-        <!-- 다이렉트 일반 호출 기능 -->
         <button class="main-general-call-btn" id="mainCallBtn" onclick="triggerGeneralCall()">
             🚨 일반 호출
         </button>
     </div>
 
-    <!-- 하단 실시간 접수 상태 바 -->
     <div class="status-bar">
         <div class="status-title" id="status-text">요청 사항을 선택해 주세요.</div>
         <div class="status-progress">
@@ -316,7 +343,6 @@
         </div>
     </div>
 
-    <!-- 바텀 시트 팝업창 -->
     <div class="bottom-sheet-overlay" id="overlay" onclick="closeSubMenu()"></div>
     <div class="bottom-sheet" id="bottomSheet">
         <div class="sheet-title" id="sheetTitle">세부 항목 선택</div>
@@ -333,6 +359,11 @@
             <button class="call-submit-btn" id="submitBtn" onclick="submitCall()">호출하기</button>
             <div class="close-sheet" onclick="closeSubMenu()">취소</div>
         </div>
+    </div>
+
+    <div class="custom-alert-box" id="customAlert">
+        <div class="custom-alert-text" id="customAlertText">알림 내용</div>
+        <button class="custom-alert-btn" onclick="closeCustomAlert()">확인</button>
     </div>
 </div>
 
@@ -353,13 +384,31 @@
     const selfCareContainer = document.getElementById('selfCareContainer');
     const submitBtn = document.getElementById('submitBtn');
     const mainCallBtn = document.getElementById('mainCallBtn');
+    
+    // 알림창 관련 변수
+    const customAlert = document.getElementById('customAlert');
+    const customAlertText = document.getElementById('customAlertText');
 
     let selectedItemText = ""; 
     let currentTriage = "normal"; 
-    let isLocked = false; // 🔒 현재 시스템 잠금 상태 여부 변수
+    let isLocked = false; 
+
+    // 💡 브라우저 주소창 에러를 없애기 위한 커스텀 알림창 함수
+    function showAppAlert(message) {
+        customAlertText.innerHTML = message;
+        overlay.style.display = 'block'; // 배경 어둡게
+        customAlert.style.display = 'block'; // 알림창 등장
+    }
+
+    function closeCustomAlert() {
+        customAlert.style.display = 'none';
+        if (!isLocked) {
+            overlay.style.display = 'none';
+        }
+    }
 
     function openSubMenu(category) {
-        if (isLocked) return; // 잠금 상태면 하위 메뉴 진입 차단
+        if (isLocked) return; 
 
         const data = menuData[category];
         sheetTitle.innerText = data.title;
@@ -420,6 +469,7 @@
     }
 
     function closeSubMenu() {
+        if(customAlert.style.display === 'block') return; // 알림창이 켜져있을 땐 레이어 안닫히게 방어
         bottomSheet.classList.remove('show');
         setTimeout(() => overlay.style.display = 'none', 300);
     }
@@ -432,7 +482,9 @@
         btn.disabled = true;
         row.style.color = "#8e8e93";
         row.classList.remove('active');
-        alert("💊 복약 완료 정보가 스테이션으로 기록되었습니다.");
+        
+        // 💡 기존 alert() 대신 새로 만든 깔끔한 커스텀 알림창을 호출합니다.
+        showAppAlert("💊 복약 완료 정보가<br>스테이션으로 기록되었습니다.");
     }
 
     function triggerGeneralCall() {
@@ -447,7 +499,7 @@
         const textComment = customDetail.value.trim();
         
         if (!selectedItemText && !textComment) {
-            alert("요청 항목을 선택하거나 세부 내용을 작성해 주세요.");
+            showAppAlert("요청 항목을 선택하거나<br>세부 내용을 작성해 주세요.");
             return;
         }
 
@@ -466,18 +518,14 @@
         startCallCooldown(); 
     }
 
-    // 🔒 [수정] 모든 호출 수단을 잠그는 글로벌 쿨다운 시스템 (60초 연장)
     function startCallCooldown() {
         isLocked = true;
-        
-        // 1. 하단 메인 일반 호출 버튼 잠금
         mainCallBtn.disabled = true;
         
-        // 2. 🔔 요청 메뉴의 4개 격자 버튼 전부 디자인 비활성화 및 잠금
         const menuButtons = document.querySelectorAll('.menu-grid .menu-btn');
         menuButtons.forEach(btn => btn.disabled = true);
         
-        let timeLeft = 60; // ⏱️ 시연용 60초(1분) 적용
+        let timeLeft = 60; 
         
         const cooldownInterval = setInterval(() => {
             mainCallBtn.innerText = `🔒 전체 메뉴 잠금 중 (${timeLeft}초)`;
@@ -488,8 +536,6 @@
                 isLocked = false;
                 mainCallBtn.disabled = false;
                 mainCallBtn.innerText = "🚨 일반 호출";
-                
-                // 잠금 해제시 메뉴 버튼 복구
                 menuButtons.forEach(btn => btn.disabled = false);
             }
         }, 1000);
@@ -517,7 +563,7 @@
             statusText.innerHTML = `${badgeHtml} ✅ 스테이션에서 <b>확인 완료</b> (대기 순서: 1번째)`;
             document.getElementById('step1').className = 'status-step';
             document.getElementById('step2').className = 'status-step current';
-        }, 3000); // 이전보다 상태 전환 시간도 현실적으로 소폭 상향
+        }, 3000);
 
         setTimeout(() => {
             statusText.innerHTML = `🏃 해당 업무 처리를 위해 담당 인력이 <b>이동 중</b>입니다.`;
