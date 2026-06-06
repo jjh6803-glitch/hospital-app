@@ -1,0 +1,531 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>입원환자 스마트 케어 앱</title>
+    <style>
+        body {
+            font-family: 'Malgun Gothic', sans-serif;
+            background-color: #f0f2f5;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            margin: 0;
+        }
+        .phone-mockup {
+            width: 360px;
+            height: 740px;
+            background-color: #ffffff;
+            border-radius: 36px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.15);
+            border: 12px solid #333;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            position: relative;
+        }
+        /* 상단 헤더 */
+        .header {
+            background-color: #007aff;
+            color: white;
+            padding: 20px 15px 15px 15px;
+            text-align: center;
+        }
+        .header h1 { margin: 0; font-size: 1.2rem; }
+        .patient-info { font-size: 0.85rem; margin-top: 5px; opacity: 0.9; }
+
+        /* 본문 영역 */
+        .content {
+            padding: 15px;
+            flex: 1;
+            overflow-y: auto;
+            background-color: #f8f9fa;
+        }
+        .section-title {
+            font-size: 0.95rem;
+            font-weight: bold;
+            margin: 15px 0 8px 0;
+            color: #333;
+        }
+
+        /* ⏱️ 복약 알람 및 타임라인 스타일 */
+        .timeline {
+            background: white;
+            padding: 12px;
+            border-radius: 12px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+            margin-bottom: 5px;
+        }
+        .timeline-item {
+            font-size: 0.85rem;
+            margin-bottom: 8px;
+            color: #555;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .timeline-item.active { color: #007aff; font-weight: bold; }
+        .timeline-item.clickable { cursor: pointer; color: #34c759; font-weight: bold; }
+        .timeline-item.clickable:hover { text-decoration: underline; }
+        
+        /* 약 먹기 완료 버튼 */
+        .pill-check-btn {
+            background-color: #ffcc00;
+            color: #443300;
+            border: none;
+            padding: 4px 8px;
+            border-radius: 6px;
+            font-size: 0.75rem;
+            font-weight: bold;
+            cursor: pointer;
+        }
+        .pill-check-btn.done {
+            background-color: #e5e5ea;
+            color: #8e8e93;
+            cursor: default;
+        }
+
+        /* 🔔 요청 메뉴 4분할 그리드 */
+        .menu-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+            margin-bottom: 12px;
+        }
+        .menu-btn {
+            background-color: white;
+            border: 1px solid #eaeaea;
+            border-radius: 14px;
+            padding: 24px 10px;
+            text-align: center;
+            font-size: 0.95rem;
+            font-weight: bold;
+            cursor: pointer;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.02);
+            transition: transform 0.1s;
+        }
+        .menu-btn:active { transform: scale(0.95); }
+        .btn-pain { border-left: 5px solid #ff9500; color: #ff9500; }
+        .btn-supply { border-left: 5px solid #5ac8fa; color: #1a80ab; }
+        .btn-env { border-left: 5px solid #34c759; color: #248a3d; }
+        .btn-doc { border-left: 5px solid #5856d6; color: #5856d6; }
+
+        /* 🔒 [신규] 전체 잠금 시 메뉴 비활성화 스타일 */
+        .menu-btn:disabled {
+            background-color: #f1f3f5;
+            color: #aeaeae;
+            border-left-color: #d1d1d6;
+            cursor: not-allowed;
+            box-shadow: none;
+        }
+
+        /* 🚨 메인 화면 최하단 일반 호출 버튼 */
+        .main-general-call-btn {
+            background: linear-gradient(135deg, #ff3b30, #ff6b6b);
+            color: white;
+            border: none;
+            border-radius: 14px;
+            padding: 16px;
+            width: 100%;
+            font-size: 1.05rem;
+            font-weight: bold;
+            cursor: pointer;
+            box-shadow: 0 4px 12px rgba(255, 59, 48, 0.25);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 8px;
+            transition: all 0.2s;
+        }
+        .main-general-call-btn:active { transform: scale(0.98); }
+        .main-general-call-btn:disabled {
+            background: #d1d1d6;
+            color: #8e8e93;
+            box-shadow: none;
+            cursor: not-allowed;
+        }
+
+        /* 하단 실시간 상태바 */
+        .status-bar {
+            background-color: #ffffff;
+            border-top: 1px solid #eee;
+            padding: 15px;
+            text-align: center;
+            z-index: 5;
+        }
+        .status-title { font-size: 0.85rem; color: #8e8e93; margin-bottom: 5px; }
+        .status-progress { display: flex; justify-content: space-around; font-size: 0.8rem; font-weight: bold; color: #ccc; }
+        .status-step.current { color: #007aff; }
+
+        /* 🏷️ 분류 태그 뱃지 스타일 */
+        .triage-badge {
+            display: inline-block;
+            padding: 2px 6px;
+            border-radius: 4px;
+            font-size: 0.75rem;
+            font-weight: bold;
+            color: white;
+            margin-right: 4px;
+        }
+        .badge-emergency { background-color: #ff3b30; }
+        .badge-normal { background-color: #ff9500; }
+        .badge-admin { background-color: #5856d6; }
+
+        /* 바텀 시트 (하위 메뉴창) */
+        .bottom-sheet-overlay {
+            position: absolute;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background-color: rgba(0,0,0,0.4);
+            display: none;
+            z-index: 10;
+        }
+        .bottom-sheet {
+            position: absolute;
+            bottom: -100%; left: 0; right: 0;
+            background-color: white;
+            border-top-left-radius: 24px;
+            border-top-right-radius: 24px;
+            padding: 20px;
+            box-shadow: 0 -5px 15px rgba(0,0,0,0.1);
+            transition: bottom 0.3s ease-out;
+            z-index: 11;
+        }
+        .bottom-sheet.show { bottom: 0; }
+        .sheet-title { font-size: 1.1rem; font-weight: bold; margin-bottom: 12px; color: #222; }
+        .sub-menu-list { display: flex; flex-direction: column; gap: 8px; }
+        .sub-menu-item {
+            background-color: #f1f3f5;
+            padding: 12px 15px;
+            border-radius: 10px;
+            font-size: 0.9rem;
+            font-weight: 500;
+            cursor: pointer;
+            border: none;
+            text-align: left;
+        }
+        .sub-menu-item:active { background-color: #e2e6ea; }
+
+        /* 세부 내용 입력창 스타일 */
+        .detail-input-container {
+            margin-top: 15px;
+            border-top: 1px dashed #ddd;
+            padding-top: 15px;
+        }
+        .input-label {
+            font-size: 0.85rem;
+            font-weight: bold;
+            color: #555;
+            margin-bottom: 6px;
+            display: block;
+        }
+        .detail-textarea {
+            width: 100%;
+            height: 50px;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            padding: 8px;
+            font-size: 0.85rem;
+            font-family: inherit;
+            resize: none;
+            box-sizing: border-box;
+        }
+        .detail-textarea:focus { outline: none; border-color: #007aff; }
+        
+        /* 호출 전송 및 취소 버튼 */
+        .sheet-btn-group { display: flex; gap: 8px; margin-top: 15px; }
+        .call-submit-btn {
+            flex: 2; background-color: #007aff; color: white; border: none;
+            text-align: center; padding: 12px; border-radius: 10px; font-size: 0.9rem; font-weight: bold; cursor: pointer;
+        }
+        .close-sheet {
+            flex: 1; background-color: #8e8e93; color: white; text-align: center;
+            padding: 12px; border-radius: 10px; font-size: 0.9rem; cursor: pointer;
+        }
+
+        /* 식단 안내 전용 모달 스타일 */
+        .meal-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 10px;
+            font-size: 0.85rem;
+        }
+        .meal-table th, .meal-table td {
+            border: 1px solid #ddd;
+            padding: 8px;
+            text-align: left;
+        }
+        .meal-table th { background-color: #f1f3f5; font-weight: bold; width: 25%; }
+
+        /* 셀프케어 안내 영역 스타일 */
+        .self-care-box {
+            background-color: #fff9e6;
+            border: 1px solid #ffe0b2;
+            padding: 12px;
+            border-radius: 10px;
+            margin-bottom: 12px;
+            font-size: 0.85rem;
+            color: #b78103;
+            line-height: 1.4;
+        }
+    </style>
+</head>
+<body>
+
+<div class="phone-mockup">
+    <div class="header">
+        <h1>스마트 병동 케어</h1>
+        <div class="patient-info">501호 02베드 | <b>정지혜</b> 환자님</div>
+    </div>
+
+    <div class="content">
+        <!-- 알람 및 주요 일정 -->
+        <div class="section-title">⏱️ 알람 및 주요 일정</div>
+        <div class="timeline">
+            <div class="timeline-item active" id="pill-row">
+                <span>💊 11:30 - 점심 전 투약 시간입니다!</span>
+                <button class="pill-check-btn" id="pillBtn" onclick="checkPill()">복용완료</button>
+            </div>
+            <div class="timeline-item">📋 14:00 - 담당의 회진 예정</div>
+            <div class="timeline-item clickable" id="mealTimelineItem" onclick="openMealPopup()">🍲 17:30 - 저녁 식사 (눌러서 식단 확인)</div>
+        </div>
+
+        <!-- 요청 대분류 그리드 메뉴 -->
+        <div class="section-title">🔔 요청 메뉴</div>
+        <div class="menu-grid">
+            <button class="menu-btn btn-pain" onclick="openSubMenu('pain')">🤢<br>통증/불편</button>
+            <button class="menu-btn btn-supply" onclick="openSubMenu('supply')">📦<br>물품/위생</button>
+            <button class="menu-btn btn-env" onclick="openSubMenu('env')">🛠️<br>병실 환경</button>
+            <button class="menu-btn btn-doc" onclick="openSubMenu('doc')">📄<br>서류 신청</button>
+        </div>
+
+        <!-- 다이렉트 일반 호출 기능 -->
+        <button class="main-general-call-btn" id="mainCallBtn" onclick="triggerGeneralCall()">
+            🚨 일반 호출
+        </button>
+    </div>
+
+    <!-- 하단 실시간 접수 상태 바 -->
+    <div class="status-bar">
+        <div class="status-title" id="status-text">요청 사항을 선택해 주세요.</div>
+        <div class="status-progress">
+            <span class="status-step" id="step1">접수대기</span> ▶ 
+            <span class="status-step" id="step2">확인완료</span> ▶ 
+            <span class="status-step" id="step3">이동중</span>
+        </div>
+    </div>
+
+    <!-- 바텀 시트 팝업창 -->
+    <div class="bottom-sheet-overlay" id="overlay" onclick="closeSubMenu()"></div>
+    <div class="bottom-sheet" id="bottomSheet">
+        <div class="sheet-title" id="sheetTitle">세부 항목 선택</div>
+        
+        <div id="selfCareContainer"></div>
+        <div class="sub-menu-list" id="subMenuList"></div>
+        
+        <div class="detail-input-container" id="inputContainer">
+            <label class="input-label" for="customDetail">✏️ 추가 서술 및 상세 요청 (선택)</label>
+            <textarea class="detail-textarea" id="customDetail" placeholder="예: 무통주사 눌러도 아파요, 환자복 XL로 가져다주세요 등"></textarea>
+        </div>
+
+        <div class="sheet-btn-group">
+            <button class="call-submit-btn" id="submitBtn" onclick="submitCall()">호출하기</button>
+            <div class="close-sheet" onclick="closeSubMenu()">취소</div>
+        </div>
+    </div>
+</div>
+
+<script>
+    const menuData = {
+        pain: { title: "🤢 통증이나 처방 관련 요청이신가요?", triage: "emergency", items: ["진통제 추가 처방을 원해요", "드레싱(상처 소독) 요청합니다", "수액 부위 통증/부어오름", "속이 메스껍고 구토 증상"] },
+        supply: { title: "📦 어떤 물품이나 조치가 필요하신가요?", triage: "normal", items: ["수액 교체 / 보충해 주세요", "새 환자복이 필요해요", "이불/베개 교체해 주세요", "휴지/물티슈가 부족해요"] },
+        env: { title: "🛠️ 병실의 어떤 점이 불편하신가요?", triage: "normal", items: ["병실이 너무 추워요/더워요", "조명이나 TV가 안 켜져요", "공동 화장실 낙상/오물 신고", "와이파이 연결 안 됨"] },
+        doc: { title: "📄 어떤 서류를 미리 신청하시겠습니까?", triage: "admin", items: ["진단서 발급 신청", "입퇴원 확인서 신청", "진료비 영수증/세부내역서"] }
+    };
+
+    const overlay = document.getElementById('overlay');
+    const bottomSheet = document.getElementById('bottomSheet');
+    const sheetTitle = document.getElementById('sheetTitle');
+    const subMenuList = document.getElementById('subMenuList');
+    const customDetail = document.getElementById('customDetail');
+    const inputContainer = document.getElementById('inputContainer');
+    const selfCareContainer = document.getElementById('selfCareContainer');
+    const submitBtn = document.getElementById('submitBtn');
+    const mainCallBtn = document.getElementById('mainCallBtn');
+
+    let selectedItemText = ""; 
+    let currentTriage = "normal"; 
+    let isLocked = false; // 🔒 현재 시스템 잠금 상태 여부 변수
+
+    function openSubMenu(category) {
+        if (isLocked) return; // 잠금 상태면 하위 메뉴 진입 차단
+
+        const data = menuData[category];
+        sheetTitle.innerText = data.title;
+        subMenuList.innerHTML = "";
+        selfCareContainer.innerHTML = ""; 
+        selectedItemText = ""; 
+        customDetail.value = ""; 
+        currentTriage = data.triage; 
+
+        inputContainer.style.display = "block";
+        submitBtn.style.display = "block";
+
+        data.items.forEach((item, index) => {
+            const button = document.createElement('button');
+            button.className = 'sub-menu-item';
+            button.innerText = item;
+            button.onclick = () => {
+                const activeItems = subMenuList.querySelectorAll('.sub-menu-item');
+                activeItems.forEach(btn => btn.style.backgroundColor = '#f1f3f5');
+                button.style.backgroundColor = '#e0f0ff';
+                selectedItemText = item;
+
+                if (item === "병실이 너무 추워요/더워요") {
+                    selfCareContainer.innerHTML = `
+                        <div class="self-care-box">
+                            <b>💡 안내:</b> 현재 병동은 중앙 난방(적정온도 24도) 가동 중입니다. 
+                            창문 닫힘 상태를 확인해 주시고, 추우실 경우 [물품/위생] 메뉴에서 이불을 추가 요청하시면 신속히 처리됩니다.
+                        </div>
+                    `;
+                } else {
+                    selfCareContainer.innerHTML = "";
+                }
+            };
+            subMenuList.appendChild(button);
+        });
+
+        overlay.style.display = 'block';
+        setTimeout(() => bottomSheet.classList.add('show'), 10);
+    }
+
+    function openMealPopup() {
+        sheetTitle.innerText = "🍲 오늘의 맞춤 식단 안내";
+        inputContainer.style.display = "none"; 
+        submitBtn.style.display = "none";      
+        selfCareContainer.innerHTML = "";
+        
+        subMenuList.innerHTML = `
+            <table class="meal-table">
+                <tr><th>구분</th><td>저염 일반식 (정지혜 환자님 맞춤형)</td></tr>
+                <tr><th>오늘 점심</th><td>현미밥, 소고기무국, 삼치데리야끼구이, 시금치나물, 백김치</td></tr>
+                <tr><th>오늘 저녁<br>(예정)</th><td>쌀밥, 맑은 순두부국, 안동찜닭, 브로콜리숙회, 열무김치</td></tr>
+                <tr><th>내일 아침</th><td>야채죽, 동태명태국, 계란찜, 무말랭이무침, 나박김치</td></tr>
+            </table>
+        `;
+        
+        overlay.style.display = 'block';
+        setTimeout(() => bottomSheet.classList.add('show'), 10);
+    }
+
+    function closeSubMenu() {
+        bottomSheet.classList.remove('show');
+        setTimeout(() => overlay.style.display = 'none', 300);
+    }
+
+    function checkPill() {
+        const btn = document.getElementById('pillBtn');
+        const row = document.getElementById('pill-row');
+        btn.innerText = "복용완료 ✓";
+        btn.className = "pill-check-btn done";
+        btn.disabled = true;
+        row.style.color = "#8e8e93";
+        row.classList.remove('active');
+        alert("💊 복약 완료 정보가 스테이션으로 기록되었습니다.");
+    }
+
+    function triggerGeneralCall() {
+        if (isLocked) return;
+        currentTriage = "emergency";
+        executeStatusAnimation("긴급 일반 호출");
+        startCallCooldown(); 
+    }
+
+    function submitCall() {
+        if (isLocked) return;
+        const textComment = customDetail.value.trim();
+        
+        if (!selectedItemText && !textComment) {
+            alert("요청 항목을 선택하거나 세부 내용을 작성해 주세요.");
+            return;
+        }
+
+        closeSubMenu();
+
+        let displayMessage = "";
+        if (selectedItemText && textComment) {
+            displayMessage = `${selectedItemText} (${textComment})`;
+        } else if (selectedItemText) {
+            displayMessage = selectedItemText;
+        } else {
+            displayMessage = `일반 호출 (${textComment})`;
+        }
+
+        executeStatusAnimation(displayMessage);
+        startCallCooldown(); 
+    }
+
+    // 🔒 [수정] 모든 호출 수단을 잠그는 글로벌 쿨다운 시스템 (60초 연장)
+    function startCallCooldown() {
+        isLocked = true;
+        
+        // 1. 하단 메인 일반 호출 버튼 잠금
+        mainCallBtn.disabled = true;
+        
+        // 2. 🔔 요청 메뉴의 4개 격자 버튼 전부 디자인 비활성화 및 잠금
+        const menuButtons = document.querySelectorAll('.menu-grid .menu-btn');
+        menuButtons.forEach(btn => btn.disabled = true);
+        
+        let timeLeft = 60; // ⏱️ 시연용 60초(1분) 적용
+        
+        const cooldownInterval = setInterval(() => {
+            mainCallBtn.innerText = `🔒 전체 메뉴 잠금 중 (${timeLeft}초)`;
+            timeLeft--;
+            
+            if (timeLeft < 0) {
+                clearInterval(cooldownInterval);
+                isLocked = false;
+                mainCallBtn.disabled = false;
+                mainCallBtn.innerText = "🚨 일반 호출";
+                
+                // 잠금 해제시 메뉴 버튼 복구
+                menuButtons.forEach(btn => btn.disabled = false);
+            }
+        }, 1000);
+    }
+
+    function executeStatusAnimation(message) {
+        const statusText = document.getElementById('status-text');
+        
+        let badgeHtml = "";
+        if (currentTriage === "emergency") {
+            badgeHtml = `<span class="triage-badge badge-emergency">🚨 긴급의료</span>`;
+        } else if (currentTriage === "admin") {
+            badgeHtml = `<span class="triage-badge badge-admin">📄 행정지원</span>`;
+        } else {
+            badgeHtml = `<span class="triage-badge badge-normal">📦 일반지원</span>`;
+        }
+
+        statusText.innerHTML = `${badgeHtml} <b>[${message}]</b> 접수 중...`;
+        
+        document.getElementById('step1').className = 'status-step current';
+        document.getElementById('step2').className = 'status-step';
+        document.getElementById('step3').className = 'status-step';
+
+        setTimeout(() => {
+            statusText.innerHTML = `${badgeHtml} ✅ 스테이션에서 <b>확인 완료</b> (대기 순서: 1번째)`;
+            document.getElementById('step1').className = 'status-step';
+            document.getElementById('step2').className = 'status-step current';
+        }, 3000); // 이전보다 상태 전환 시간도 현실적으로 소폭 상향
+
+        setTimeout(() => {
+            statusText.innerHTML = `🏃 해당 업무 처리를 위해 담당 인력이 <b>이동 중</b>입니다.`;
+            document.getElementById('step2').className = 'status-step';
+            document.getElementById('step3').className = 'status-step current';
+        }, 7000);
+    }
+</script>
+
+</body>
+</html>
